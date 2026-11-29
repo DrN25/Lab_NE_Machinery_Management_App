@@ -1,5 +1,6 @@
 package com.solucionesmoviles.maquinarias.ui.screen
 
+import android.content.res.Configuration
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -7,17 +8,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +42,7 @@ import com.solucionesmoviles.maquinarias.ui.viewmodel.RolUsuario
 @Composable
 fun SalirButton(
     primaryColor: Color,
+    texto: String = "Salir",
     onClick: () -> Unit
 ) {
     OutlinedButton(
@@ -42,10 +54,12 @@ fun SalirButton(
             contentColor = primaryColor
         ),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-        modifier = Modifier.height(38.dp)
+        modifier = Modifier
+            .heightIn(min = 42.dp)
+            .semantics { contentDescription = texto }
     ) {
         Text(
-            text = "Salir",
+            text = texto,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             maxLines = 1,
@@ -67,8 +81,11 @@ fun FiltroChipItem(
         border = if (seleccionado) null else BorderStroke(1.dp, CardBorder),
         shadowElevation = if (seleccionado) 1.dp else 0.dp,
         modifier = Modifier
-            .heightIn(min = 36.dp)
-            .clickable { onClick() }
+            .heightIn(min = 40.dp)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics {
+                contentDescription = "Filtro $texto, ${if (seleccionado) "seleccionado" else "no seleccionado"}"
+            }
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -96,17 +113,24 @@ fun EstadoPillBadge(
         "I" -> Triple(StatusInactiveBg, StatusInactiveText, if (completo) "I · Inactivo" else "I")
         else -> Triple(StatusDeletedBg, StatusDeletedText, if (completo) "* · Eliminado" else "*")
     }
+    val descripcionAccesible = when (estado) {
+        "A" -> "Estado Activo"
+        "I" -> "Estado Inactivo"
+        else -> "Estado Eliminado"
+    }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = fondo,
-        modifier = Modifier.widthIn(min = 34.dp)
+        modifier = Modifier
+            .widthIn(min = 34.dp)
+            .semantics { contentDescription = descripcionAccesible }
     ) {
         Text(
             text = etiqueta,
             color = texto,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -125,8 +149,16 @@ fun BottomActionPanel(
     onReactivar: () -> Unit,
     onEliminar: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
+        configuration.screenWidthDp > configuration.screenHeightDp
+    val fontScale = LocalDensity.current.fontScale
+    val maxPanelHeight = (configuration.screenHeightDp * if (isLandscape) 0.70f else 0.55f).dp
+
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .widthIn(max = 680.dp)
+            .fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         color = Color.White,
         shadowElevation = 16.dp,
@@ -134,7 +166,9 @@ fun BottomActionPanel(
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .heightIn(max = maxPanelHeight)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = if (isLandscape) 8.dp else 12.dp)
                 .navigationBarsPadding()
         ) {
             Box(
@@ -146,7 +180,7 @@ fun BottomActionPanel(
                     .background(Color(0xFFCBD5E1))
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(if (isLandscape) 6.dp else 8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -155,7 +189,8 @@ fun BottomActionPanel(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f).padding(end = 8.dp)
                 ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
@@ -167,7 +202,7 @@ fun BottomActionPanel(
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = modulo.primaryColor,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = TextAlign.Center,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -175,124 +210,156 @@ fun BottomActionPanel(
                     }
                     EstadoPillBadge(seleccionada.estadoRegistro, completo = true)
                 }
-                // Consistente con el formulario y barra superior: botón real "Salir"
                 SalirButton(
                     primaryColor = modulo.primaryColor,
+                    texto = "Salir",
                     onClick = onSalirPanel
                 )
             }
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             Text(
                 text = seleccionada.nombre,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF0F172A),
-                maxLines = 2,
+                maxLines = if (isLandscape) 1 else 2,
                 overflow = TextOverflow.Ellipsis
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(if (isLandscape) 8.dp else 12.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                when (seleccionada.estadoRegistro) {
-                    "A" -> {
-                        if (rol.puedeModificar) {
-                            Button(
-                                onClick = onModificar,
-                                modifier = Modifier.weight(1f).height(48.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = modulo.containerColor,
-                                    contentColor = modulo.primaryColor
-                                ),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("Modificar", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                            }
-                        }
-
-                        if (rol.puedeInactivar) {
-                            OutlinedButton(
-                                onClick = onInactivar,
-                                modifier = Modifier.weight(1f).height(48.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = StatusInactiveText
-                                ),
-                                border = BorderStroke(1.2.dp, Color(0xFFF59E0B)),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("Inactivar", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                            }
-                        }
-
-                        if (rol.puedeEliminar) {
-                            OutlinedButton(
-                                onClick = onEliminar,
-                                modifier = Modifier.weight(1f).height(48.dp),
-                                contentPadding = PaddingValues(horizontal = 6.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = StatusDeletedText
-                                ),
-                                border = BorderStroke(1.2.dp, Color(0xFFEF4444)),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("Eliminar", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                            }
-                        }
-
-                        if (!rol.puedeModificar && !rol.puedeInactivar && !rol.puedeEliminar) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFF1F5F9),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Solo lectura: el perfil ${rol.nombreMostrar} solo puede consultar y crear nuevos registros.",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF475569),
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    // Regla estricta: Inactivo ('I') o Eliminado ('*') NO se puede modificar ni eliminar/inactivar, SOLO Reactivar
-                    "I", "*" -> {
-                        if (rol.puedeReactivar) {
-                            Button(
-                                onClick = onReactivar,
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = StatusActiveBg,
-                                    contentColor = StatusActiveText
-                                ),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("Reactivar", fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
-                            }
-                        } else {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFF1F5F9),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text(
-                                    text = "Solo lectura: el perfil ${rol.nombreMostrar} no puede reactivar registros.",
-                                    fontSize = 12.sp,
-                                    color = Color(0xFF475569),
-                                    modifier = Modifier.padding(12.dp)
-                                )
+            when (seleccionada.estadoRegistro) {
+                "A" -> {
+                    val accionesActivas = listOfNotNull(
+                        if (rol.puedeModificar) Triple("Modificar", "primary", onModificar) else null,
+                        if (rol.puedeInactivar) Triple("Inactivar", "amber", onInactivar) else null,
+                        if (rol.puedeEliminar) Triple("Eliminar", "red", onEliminar) else null
+                    )
+                    if (accionesActivas.isEmpty()) {
+                        ReadOnlyPanelNotice("Solo lectura: el perfil ${rol.nombreMostrar} solo puede consultar y crear nuevos registros.")
+                    } else {
+                        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                            val usarFlow = maxWidth < 340.dp || (fontScale >= 1.25f && accionesActivas.size >= 3)
+                            if (usarFlow) {
+                                @OptIn(ExperimentalLayoutApi::class)
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    accionesActivas.forEach { (label, style, action) ->
+                                        ActionPanelButton(
+                                            label = label,
+                                            style = style,
+                                            modulo = modulo,
+                                            modifier = Modifier.widthIn(min = 110.dp).heightIn(min = 48.dp),
+                                            onClick = action
+                                        )
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    accionesActivas.forEach { (label, style, action) ->
+                                        ActionPanelButton(
+                                            label = label,
+                                            style = style,
+                                            modulo = modulo,
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                            onClick = action
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
+
+                // Regla estricta: Inactivo ('I') o Eliminado ('*') NO se puede modificar ni eliminar/inactivar, SOLO Reactivar
+                "I", "*" -> {
+                    if (rol.puedeReactivar) {
+                        Button(
+                            onClick = onReactivar,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = StatusActiveBg,
+                                contentColor = StatusActiveText
+                            ),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Reactivar", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        ReadOnlyPanelNotice("Solo lectura: el perfil ${rol.nombreMostrar} no puede reactivar registros.")
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ActionPanelButton(
+    label: String,
+    style: String,
+    modulo: ModuloTipo,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    when (style) {
+        "primary" -> Button(
+            onClick = onClick,
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = modulo.containerColor,
+                contentColor = modulo.primaryColor
+            ),
+            shape = RoundedCornerShape(10.dp)
+        ) {
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
+        "amber" -> OutlinedButton(
+            onClick = onClick,
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusInactiveText),
+            border = BorderStroke(1.2.dp, Color(0xFFF59E0B)),
+            shape = RoundedCornerShape(10.dp)
+        ) {
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
+        else -> OutlinedButton(
+            onClick = onClick,
+            modifier = modifier,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDeletedText),
+            border = BorderStroke(1.2.dp, Color(0xFFEF4444)),
+            shape = RoundedCornerShape(10.dp)
+        ) {
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun ReadOnlyPanelNotice(mensaje: String) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = Color(0xFFF1F5F9),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = mensaje,
+            fontSize = 12.sp,
+            color = Color(0xFF475569),
+            modifier = Modifier.padding(12.dp)
+        )
     }
 }
 
@@ -306,189 +373,101 @@ fun ConfirmacionModalOverlay(
     onConfirmarReactivar: (String, ModuloTipo) -> Unit,
     onConfirmarSalir: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val maxDialogHeight = (configuration.screenHeightDp * 0.86f).dp
+
     AnimatedVisibility(
         visible = dialogo != null,
         enter = fadeIn(),
         exit = fadeOut()
     ) {
         dialogo?.let { dlg ->
+            val (titulo, cuerpo, confirmColor, onConfirm) = when (dlg) {
+                is DialogoConfirmacion.Inactivar -> Quadruple(
+                    "¿Inactivar ${dlg.modulo.singular}?",
+                    "¿Está seguro de pasar a estado Inactivo (I) ${dlg.modulo.articuloSingular} Cód. ${dlg.item.codigo} \"${dlg.item.nombre}\"?\n\nNo aparecerá disponible para nuevas asignaciones.",
+                    Color(0xFFD97706)
+                ) { onConfirmarInactivar(dlg.item.codigo, dlg.modulo) }
+
+                is DialogoConfirmacion.Eliminar -> Quadruple(
+                    "¿Eliminar ${dlg.modulo.singular}?",
+                    "¿Está seguro de marcar como eliminada (*) ${dlg.modulo.articuloSingular} Cód. ${dlg.item.codigo} \"${dlg.item.nombre}\"?\n\nSe aplicará un borrado lógico para conservar el historial del sistema.",
+                    Color(0xFFDC2626)
+                ) { onConfirmarEliminar(dlg.item.codigo, dlg.modulo) }
+
+                is DialogoConfirmacion.Reactivar -> Quadruple(
+                    "¿Reactivar ${dlg.modulo.singular}?",
+                    "¿Desea reactivar ${dlg.modulo.articuloSingular} Cód. ${dlg.item.codigo} \"${dlg.item.nombre}\" y restaurar su estado a Activo (A)?",
+                    Color(0xFF16A34A)
+                ) { onConfirmarReactivar(dlg.item.codigo, dlg.modulo) }
+
+                is DialogoConfirmacion.Salir -> Quadruple(
+                    "¿Cerrar sesión actual?",
+                    "Regresará a la pantalla de selección de rol para ingresar con otro perfil.",
+                    primaryColor
+                ) { onConfirmarSalir() }
+            }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.55f))
-                    .clickable { onDescartar() },
+                    .safeDrawingPadding()
+                    .clickable(onClickLabel = "Cerrar diálogo") { onDescartar() },
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth(0.92f)
-                        .widthIn(max = 440.dp)
-                        .padding(16.dp)
+                        .widthIn(max = 460.dp)
+                        .heightIn(max = maxDialogHeight)
+                        .padding(12.dp)
                         .clickable(enabled = false) {},
                     shape = RoundedCornerShape(20.dp),
                     color = Color.White,
                     shadowElevation = 24.dp
                 ) {
-                    Column(modifier = Modifier.padding(24.dp)) {
-                        when (dlg) {
-                            is DialogoConfirmacion.Inactivar -> {
-                                Text(
-                                    text = "¿Inactivar ${dlg.modulo.singular}?",
-                                    fontSize = 19.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = "¿Está seguro de pasar a estado Inactivo (I) ${dlg.modulo.articuloSingular} Cód. ${dlg.item.codigo} \"${dlg.item.nombre}\"?\n\nNo aparecerá disponible para nuevas asignaciones.",
-                                    fontSize = 15.sp,
-                                    color = Color(0xFF475569),
-                                    lineHeight = 22.sp
-                                )
-                                Spacer(modifier = Modifier.height(22.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    OutlinedButton(
-                                        onClick = onDescartar,
-                                        modifier = Modifier.height(46.dp),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, Color(0xFFCBD5E1))
-                                    ) {
-                                        Text("Cancelar", color = Color(0xFF475569), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Button(
-                                        onClick = { onConfirmarInactivar(dlg.item.codigo, dlg.modulo) },
-                                        modifier = Modifier.height(46.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD97706)),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
-                                        Text("Confirmar", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
-                                    }
-                                }
+                    Column(
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(22.dp)
+                    ) {
+                        Text(
+                            text = titulo,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A),
+                            modifier = Modifier.semantics { heading() }
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = cuerpo,
+                            fontSize = 15.sp,
+                            color = Color(0xFF475569),
+                            lineHeight = 22.sp
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onDescartar,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, Color(0xFFCBD5E1))
+                            ) {
+                                Text("Cancelar", color = Color(0xFF475569), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             }
-
-                            is DialogoConfirmacion.Eliminar -> {
-                                Text(
-                                    text = "¿Eliminar ${dlg.modulo.singular}?",
-                                    fontSize = 19.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = "¿Está seguro de marcar como eliminada (*) ${dlg.modulo.articuloSingular} Cód. ${dlg.item.codigo} \"${dlg.item.nombre}\"?\n\nSe aplicará un borrado lógico para conservar el historial del sistema.",
-                                    fontSize = 15.sp,
-                                    color = Color(0xFF475569),
-                                    lineHeight = 22.sp
-                                )
-                                Spacer(modifier = Modifier.height(22.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    OutlinedButton(
-                                        onClick = onDescartar,
-                                        modifier = Modifier.height(46.dp),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, Color(0xFFCBD5E1))
-                                    ) {
-                                        Text("Cancelar", color = Color(0xFF475569), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Button(
-                                        onClick = { onConfirmarEliminar(dlg.item.codigo, dlg.modulo) },
-                                        modifier = Modifier.height(46.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
-                                        Text("Confirmar", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
-                                    }
-                                }
-                            }
-
-                            is DialogoConfirmacion.Reactivar -> {
-                                Text(
-                                    text = "¿Reactivar ${dlg.modulo.singular}?",
-                                    fontSize = 19.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = "¿Desea reactivar ${dlg.modulo.articuloSingular} Cód. ${dlg.item.codigo} \"${dlg.item.nombre}\" y restaurar su estado a Activo (A)?",
-                                    fontSize = 15.sp,
-                                    color = Color(0xFF475569),
-                                    lineHeight = 22.sp
-                                )
-                                Spacer(modifier = Modifier.height(22.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    OutlinedButton(
-                                        onClick = onDescartar,
-                                        modifier = Modifier.height(46.dp),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, Color(0xFFCBD5E1))
-                                    ) {
-                                        Text("Cancelar", color = Color(0xFF475569), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Button(
-                                        onClick = { onConfirmarReactivar(dlg.item.codigo, dlg.modulo) },
-                                        modifier = Modifier.height(46.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
-                                        Text("Confirmar", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
-                                    }
-                                }
-                            }
-
-                            is DialogoConfirmacion.Salir -> {
-                                Text(
-                                    text = "¿Cerrar sesión actual?",
-                                    fontSize = 19.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF0F172A)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = "Regresará a la pantalla de selección de rol para ingresar con otro perfil.",
-                                    fontSize = 15.sp,
-                                    color = Color(0xFF475569),
-                                    lineHeight = 22.sp
-                                )
-                                Spacer(modifier = Modifier.height(22.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    OutlinedButton(
-                                        onClick = onDescartar,
-                                        modifier = Modifier.height(46.dp),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, Color(0xFFCBD5E1))
-                                    ) {
-                                        Text("Cancelar", color = Color(0xFF475569), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Button(
-                                        onClick = onConfirmarSalir,
-                                        modifier = Modifier.height(46.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
-                                        Text("Confirmar", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
-                                    }
-                                }
+                            Button(
+                                onClick = onConfirm,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = confirmColor),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Confirmar", fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
                             }
                         }
                     }
@@ -498,9 +477,11 @@ fun ConfirmacionModalOverlay(
     }
 }
 
+private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+
 /**
  * Pantalla modal de consulta y selección de registros referenciales activos ('A'),
- * ordenados alfabéticamente por nombre/descripción según requerimiento de la guía.
+ * ordenados numéricamente por código y adaptados a modo horizontal y accesibilidad.
  */
 @Composable
 fun ReferencialLookupDialog(
@@ -512,7 +493,13 @@ fun ReferencialLookupDialog(
     onSeleccionar: (CatalogoReferencia) -> Unit,
     onCancelar: () -> Unit
 ) {
-    var busqueda by remember { mutableStateOf("") }
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
+        configuration.screenWidthDp > configuration.screenHeightDp
+    val minHeight = if (isLandscape) 220.dp else 360.dp
+    val maxHeight = (configuration.screenHeightDp * 0.88f).dp
+
+    var busqueda by rememberSaveable { mutableStateOf("") }
     val filtrados = remember(items, busqueda) {
         if (busqueda.isBlank()) items
         else items.filter {
@@ -525,46 +512,47 @@ fun ReferencialLookupDialog(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.6f))
-            .clickable { onCancelar() },
+            .safeDrawingPadding()
+            .imePadding()
+            .clickable(onClickLabel = "Cerrar selector") { onCancelar() },
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
-                .widthIn(max = 460.dp)
-                .heightIn(min = 420.dp, max = 700.dp)
-                .padding(vertical = 16.dp)
+                .widthIn(max = 540.dp)
+                .heightIn(min = minHeight, max = maxHeight)
+                .padding(vertical = 8.dp)
                 .clickable(enabled = false) {},
             shape = RoundedCornerShape(20.dp),
             color = Color.White,
             shadowElevation = 24.dp
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = titulo,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
-                    )
-                    Text(
-                        text = "Solo registros activos (A), ordenados por código",
-                        fontSize = 12.sp,
-                        color = Color(0xFF64748B)
-                    )
-                }
+            Column(modifier = Modifier.padding(18.dp)) {
+                Text(
+                    text = titulo,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A),
+                    modifier = Modifier.semantics { heading() }
+                )
+                Text(
+                    text = "Solo registros activos (A), ordenados por código",
+                    fontSize = 12.sp,
+                    color = Color(0xFF64748B)
+                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
                 OutlinedTextField(
                     value = busqueda,
                     onValueChange = { busqueda = it },
-                    placeholder = { Text("Filtrar por nombre o código...", fontSize = 14.sp, color = Color(0xFF94A3B8)) },
+                    placeholder = { Text("Filtrar por nombre o código...", fontSize = 14.sp, color = Color(0xFF64748B)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF64748B)) },
                     trailingIcon = {
                         if (busqueda.isNotEmpty()) {
                             IconButton(onClick = { busqueda = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = "Limpiar")
+                                Icon(Icons.Default.Close, contentDescription = "Limpiar búsqueda")
                             }
                         }
                     },
@@ -574,8 +562,8 @@ fun ReferencialLookupDialog(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = primaryColor,
                         unfocusedBorderColor = Color(0xFFCBD5E1),
-                        focusedPlaceholderColor = Color(0xFFCBD5E1),
-                        unfocusedPlaceholderColor = Color(0xFF94A3B8)
+                        focusedPlaceholderColor = Color(0xFF94A3B8),
+                        unfocusedPlaceholderColor = Color(0xFF64748B)
                     )
                 )
 
@@ -586,7 +574,7 @@ fun ReferencialLookupDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = false)
-                            .padding(vertical = 32.dp),
+                            .padding(vertical = 24.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -613,7 +601,11 @@ fun ReferencialLookupDialog(
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onSeleccionar(ref) }
+                                    .heightIn(min = 48.dp)
+                                    .clickable(role = Role.RadioButton) { onSeleccionar(ref) }
+                                    .semantics(mergeDescendants = true) {
+                                        contentDescription = "Código ${ref.codigo}, ${ref.nombre}, ${if (selected) "seleccionado" else "no seleccionado"}"
+                                    }
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -635,7 +627,7 @@ fun ReferencialLookupDialog(
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (selected) Color.White else Color(0xFF334155),
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                                textAlign = TextAlign.Center,
                                                 maxLines = 1,
                                                 softWrap = false,
                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -661,11 +653,11 @@ fun ReferencialLookupDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedButton(
                     onClick = onCancelar,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, Color(0xFFCBD5E1))
                 ) {
